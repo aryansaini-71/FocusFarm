@@ -1,51 +1,45 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { PlantType, randomPlantType } from "@/constants/plants";
+import { randomPlantType } from "@/constants/plants";
 
 export type TileState = "soil" | "planted" | "dead";
 
 export type FarmTile = {
   state: TileState;
-  plantType: PlantType | null;
+  plantType: string;
 };
 
 const GRID_SIZE = 16;
-const STORAGE_KEY = "@focusfarm/farm";
+const STORAGE_KEY = "farm_state";
 
 function createEmptyGrid(): FarmTile[] {
   return Array.from({ length: GRID_SIZE }, () => ({
     state: "soil",
-    plantType: null,
+    plantType: "",
   }));
 }
 
 type FarmState = {
   grid: FarmTile[];
   coins: number;
-  themeId: string;
+  activeTheme: string;
   hydrated: boolean;
   addPlant: () => boolean;
   removePlant: () => boolean;
-  addCoins: (amount: number) => void;
   unlockTheme: (id: string) => void;
   hydrate: () => Promise<void>;
 };
 
-async function persist(state: Pick<FarmState, "grid" | "coins" | "themeId">) {
-  await AsyncStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      grid: state.grid,
-      coins: state.coins,
-      themeId: state.themeId,
-    })
-  );
+async function persist(
+  state: Pick<FarmState, "grid" | "coins" | "activeTheme">
+) {
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
 export const useFarmStore = create<FarmState>((set, get) => ({
   grid: createEmptyGrid(),
   coins: 0,
-  themeId: "default",
+  activeTheme: "meadow",
   hydrated: false,
 
   addPlant: () => {
@@ -58,9 +52,12 @@ export const useFarmStore = create<FarmState>((set, get) => ({
       i === index ? { state: "planted" as const, plantType } : tile
     );
 
-    const coins = get().coins + 1;
-    set({ grid: newGrid, coins });
-    void persist({ grid: newGrid, coins, themeId: get().themeId });
+    set({ grid: newGrid });
+    void persist({
+      grid: newGrid,
+      coins: get().coins,
+      activeTheme: get().activeTheme,
+    });
     return true;
   },
 
@@ -76,23 +73,27 @@ export const useFarmStore = create<FarmState>((set, get) => ({
     if (index === -1) return false;
 
     const newGrid = grid.map((tile, i) =>
-      i === index ? { state: "dead" as const, plantType: tile.plantType } : tile
+      i === index
+        ? { state: "dead" as const, plantType: tile.plantType }
+        : tile
     );
 
     set({ grid: newGrid });
-    void persist({ grid: newGrid, coins: get().coins, themeId: get().themeId });
+    void persist({
+      grid: newGrid,
+      coins: get().coins,
+      activeTheme: get().activeTheme,
+    });
     return true;
   },
 
-  addCoins: (amount) => {
-    const coins = get().coins + amount;
-    set({ coins });
-    void persist({ grid: get().grid, coins, themeId: get().themeId });
-  },
-
   unlockTheme: (id) => {
-    set({ themeId: id });
-    void persist({ grid: get().grid, coins: get().coins, themeId: id });
+    set({ activeTheme: id });
+    void persist({
+      grid: get().grid,
+      coins: get().coins,
+      activeTheme: id,
+    });
   },
 
   hydrate: async () => {
@@ -102,12 +103,13 @@ export const useFarmStore = create<FarmState>((set, get) => ({
         const data = JSON.parse(raw) as {
           grid?: FarmTile[];
           coins?: number;
+          activeTheme?: string;
           themeId?: string;
         };
         set({
           grid: data.grid?.length === GRID_SIZE ? data.grid : createEmptyGrid(),
           coins: data.coins ?? 0,
-          themeId: data.themeId ?? "default",
+          activeTheme: data.activeTheme ?? data.themeId ?? "meadow",
           hydrated: true,
         });
       } else {

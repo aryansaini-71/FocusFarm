@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { AppHeader } from "@/components/AppHeader";
-import { SleepCard } from "@/components/SleepCard";
+import { SleepCard } from "@/components/sleep/SleepCard";
 import { colors, typography } from "@/constants/theme";
 import { useFarmStore } from "@/store/farmStore";
 import { useSleepStore } from "@/store/sleepStore";
@@ -14,21 +14,35 @@ function formatTime(iso: string | null) {
 
 export default function SleepScreen() {
   const coins = useFarmStore((s) => s.coins);
-  const lastLog = useSleepStore((s) => s.lastLog);
+  const lastScreenOff = useSleepStore((s) => s.lastScreenOff);
+  const lastScreenOn = useSleepStore((s) => s.lastScreenOn);
   const sleepStreak = useSleepStore((s) => s.sleepStreak);
-  const history = useSleepStore((s) => s.history);
-  const getSleepDuration = useSleepStore((s) => s.getSleepDuration);
+  const sleepHistory = useSleepStore((s) => s.sleepHistory);
   const logScreenOff = useSleepStore((s) => s.logScreenOff);
   const logScreenOn = useSleepStore((s) => s.logScreenOn);
   const checkStreakReward = useSleepStore((s) => s.checkStreakReward);
 
   const [bonusMessage, setBonusMessage] = useState<string | undefined>();
 
-  const duration = getSleepDuration();
+  const lastNight = useMemo(() => {
+    if (!lastScreenOff || !lastScreenOn) return null;
+    const off = new Date(lastScreenOff);
+    const on = new Date(lastScreenOn);
+    const durationMinutes = Math.max(
+      0,
+      Math.round((on.getTime() - off.getTime()) / 60000)
+    );
+    return {
+      hours: Math.floor(durationMinutes / 60),
+      minutes: durationMinutes % 60,
+      sleepTime: formatTime(lastScreenOff),
+      wakeTime: formatTime(lastScreenOn),
+    };
+  }, [lastScreenOff, lastScreenOn]);
 
   useEffect(() => {
     if (checkStreakReward()) {
-      setBonusMessage("🌙 3-day streak! Bonus plant +2 coins earned.");
+      setBonusMessage("🌙 3-day streak! Bonus plant earned.");
     }
   }, [sleepStreak, checkStreakReward]);
 
@@ -42,20 +56,28 @@ export default function SleepScreen() {
     logScreenOn(on);
   };
 
+  const recentHistory = sleepHistory
+    .slice()
+    .reverse()
+    .slice(0, 7);
+
   return (
     <View className="flex-1" style={{ backgroundColor: colors.sky }}>
       <AppHeader coins={coins} />
       <ScrollView className="flex-1">
-        <Text className="px-4 pb-4" style={{ ...typography.heading, color: colors.moss }}>
+        <Text
+          className="px-4 pb-4"
+          style={{ ...typography.heading, color: colors.moss }}
+        >
           Sleep Tracker
         </Text>
 
-        {duration ? (
+        {lastNight ? (
           <SleepCard
-            hours={duration.hours}
-            minutes={duration.minutes}
-            sleepTime={formatTime(lastLog?.screenOff ?? null)}
-            wakeTime={formatTime(lastLog?.screenOn ?? null)}
+            hours={lastNight.hours}
+            minutes={lastNight.minutes}
+            sleepTime={lastNight.sleepTime}
+            wakeTime={lastNight.wakeTime}
             streak={sleepStreak}
             bonusMessage={bonusMessage}
           />
@@ -91,35 +113,40 @@ export default function SleepScreen() {
           </Text>
         </Pressable>
 
-        {history.length > 0 ? (
+        {recentHistory.length > 0 ? (
           <View className="mx-4 mt-6">
             <Text style={{ ...typography.heading, color: colors.moss }}>
-              History
+              Last 7 days
             </Text>
-            {history
-              .slice()
-              .reverse()
-              .slice(0, 7)
-              .map((log) => (
-                <View
-                  key={log.date}
-                  className="mt-2 flex-row justify-between rounded-lg px-3 py-2"
-                  style={{
-                    backgroundColor: colors.surface,
-                    borderWidth: 0.5,
-                    borderColor: colors.border,
-                  }}
-                >
-                  <Text style={{ ...typography.caption, color: colors.textPrimary }}>
-                    {log.date}
+            {recentHistory.map((entry) => (
+              <View
+                key={entry.date}
+                className="mt-2 rounded-lg px-3 py-2"
+                style={{
+                  backgroundColor: colors.surface,
+                  borderWidth: 0.5,
+                  borderColor: colors.border,
+                }}
+              >
+                <View className="flex-row justify-between">
+                  <Text
+                    style={{ ...typography.caption, color: colors.textPrimary }}
+                  >
+                    {entry.date}
                   </Text>
                   <Text style={{ ...typography.caption, color: colors.amber }}>
-                    {log.durationMinutes
-                      ? `${Math.floor(log.durationMinutes / 60)}h ${log.durationMinutes % 60}m`
-                      : "—"}
+                    {Math.floor(entry.durationMinutes / 60)}h{" "}
+                    {entry.durationMinutes % 60}m
                   </Text>
                 </View>
-              ))}
+                <Text
+                  className="mt-1"
+                  style={{ ...typography.caption, color: colors.textSecondary }}
+                >
+                  {entry.sleepTime} → {entry.wakeTime}
+                </Text>
+              </View>
+            ))}
           </View>
         ) : null}
       </ScrollView>

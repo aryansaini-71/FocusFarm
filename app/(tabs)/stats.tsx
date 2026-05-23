@@ -2,6 +2,7 @@ import { View, Text, ScrollView } from "react-native";
 import { AppHeader } from "@/components/AppHeader";
 import { colors, typography } from "@/constants/theme";
 import { useFarmStore } from "@/store/farmStore";
+import { useSleepStore } from "@/store/sleepStore";
 import { useStatsStore } from "@/store/statsStore";
 
 function StatCard({
@@ -42,8 +43,7 @@ export default function StatsScreen() {
   const coins = useFarmStore((s) => s.coins);
   const plantsEarnedThisWeek = useStatsStore((s) => s.plantsEarnedThisWeek);
   const getResistanceRate = useStatsStore((s) => s.getResistanceRate);
-  const interceptionsTotal = useStatsStore((s) => s.interceptionsTotal);
-  const interceptionsPassed = useStatsStore((s) => s.interceptionsPassed);
+  const sleepStreak = useSleepStore((s) => s.sleepStreak);
 
   const resistanceRate = getResistanceRate();
 
@@ -51,7 +51,10 @@ export default function StatsScreen() {
     <View className="flex-1" style={{ backgroundColor: colors.sky }}>
       <AppHeader coins={coins} />
       <ScrollView className="flex-1 px-4">
-        <Text className="pb-4" style={{ ...typography.heading, color: colors.moss }}>
+        <Text
+          className="pb-4"
+          style={{ ...typography.heading, color: colors.moss }}
+        >
           Your Stats
         </Text>
 
@@ -68,43 +71,12 @@ export default function StatsScreen() {
           />
         </View>
 
-        <View
-          className="mt-4 rounded-xl p-4"
-          style={{
-            backgroundColor: colors.surface,
-            borderWidth: 0.5,
-            borderColor: colors.border,
-          }}
-        >
-          <Text style={{ ...typography.heading, color: colors.moss }}>
-            Interceptions
-          </Text>
-          <View className="mt-3 flex-row justify-between">
-            <View>
-              <Text style={{ ...typography.label, color: colors.textSecondary }}>
-                Total
-              </Text>
-              <Text style={{ ...typography.heading, color: colors.textPrimary }}>
-                {interceptionsTotal}
-              </Text>
-            </View>
-            <View className="items-center">
-              <Text style={{ ...typography.label, color: colors.textSecondary }}>
-                Passed
-              </Text>
-              <Text style={{ ...typography.heading, color: colors.leaf }}>
-                {interceptionsPassed}
-              </Text>
-            </View>
-            <View className="items-end">
-              <Text style={{ ...typography.label, color: colors.textSecondary }}>
-                Skipped
-              </Text>
-              <Text style={{ ...typography.heading, color: colors.danger }}>
-                {interceptionsTotal - interceptionsPassed}
-              </Text>
-            </View>
-          </View>
+        <View className="mt-3">
+          <StatCard
+            label="Sleep streak"
+            value={`${sleepStreak} days`}
+            accent={colors.amber}
+          />
         </View>
 
         <Text
@@ -112,7 +84,8 @@ export default function StatsScreen() {
           style={{ ...typography.body, color: colors.textSecondary }}
         >
           Resistance rate is the percentage of interceptions where you completed
-          an exercise instead of skipping. Keep growing your farm!
+          an exercise instead of skipping. Hit a 3-day sleep streak for a bonus
+          plant on the farm.
         </Text>
       </ScrollView>
     </View>

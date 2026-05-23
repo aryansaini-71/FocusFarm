@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 import { colors, typography } from "@/constants/theme";
-import { StreakDots } from "./StreakDots";
+import { StreakDots } from "@/components/StreakDots";
 
 type SleepCardProps = {
   hours: number;
@@ -66,7 +66,11 @@ export function SleepCard({
       {bonusMessage ? (
         <Text
           className="mt-3"
-          style={{ ...typography.caption, color: colors.amber, fontWeight: "500" }}
+          style={{
+            ...typography.caption,
+            color: colors.amber,
+            fontWeight: "500",
+          }}
         >
           {bonusMessage}
         </Text>

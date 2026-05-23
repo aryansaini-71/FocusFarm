@@ -5,7 +5,7 @@ export { PlantTile } from "./PlantTile";
 export { InterceptionModal } from "./InterceptionModal";
 export { BreatheScreen } from "./BreatheScreen";
 export { MCQScreen } from "./MCQScreen";
-export { SleepCard } from "./SleepCard";
+export { SleepCard } from "./sleep/SleepCard";
 export { PlantBadge } from "./PlantBadge";
 export { BlocklistRow } from "./BlocklistRow";
 export { StreakDots } from "./StreakDots";
